@@ -167,29 +167,23 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
       <div class="sum">${Q.map((q,i) => `<div class="row"><span>${q.q}</span><b style="white-space:pre-line">${esc(answer(q) || 'Não informado')}</b><button type="button" data-go="${i}">Mudar</button></div>`).join('')}</div>
       <label for="obs" style="display:block;font-weight:600;margin:24px 0 8px">Quer contar mais alguma coisa? <span style="color:var(--soft);font-weight:400">(opcional)</span></label>
       <textarea id="obs" placeholder="Ex.: quero destacar o café da manhã, tenho fotos novas, prefiro cores mais claras...">${esc(st.obs)}</textarea>
-      <div class="acts"><a class="btn wa" id="send" href="${waHref()}" target="_blank" rel="noopener">Enviar respostas</a></div>
-      <p class="note" id="note">Abre o WhatsApp do Ninho Studio com suas respostas já escritas: é só tocar em enviar.</p>
+      <div class="acts"><button type="button" class="btn go" id="send" style="margin:0">Enviar respostas</button></div>
+      <p class="note" id="note">Suas respostas chegam direto para o Ninho Studio.</p>
       <div class="nav"><button class="btn back" data-go="${Q.length-1}">Voltar</button></div></div>`;
 
   const done = () => `<div class="screen done">
       <div class="ok"><svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#11152a" stroke-width="2.8" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <h2>Obrigado!</h2><p class="sub">Depois de tocar em enviar no WhatsApp, é só aguardar: em breve te mandamos o orçamento.</p>
-      <p class="note" style="margin:0 0 12px">O WhatsApp não abriu?</p>
-      <div class="acts" style="justify-content:center;margin-top:0"><a class="btn wa" id="wa" href="${waHref()}" target="_blank" rel="noopener" style="flex:0 1 auto">Abrir o WhatsApp de novo</a></div>
+      <h2>Respostas enviadas!</h2><p class="sub">Obrigado! Já recebemos tudo e em breve te mandamos o orçamento.</p>
+      <p class="note" style="margin:0 0 12px">Se quiser, fale com a gente também pelo WhatsApp:</p>
+      <div class="acts" style="justify-content:center;margin-top:0"><a class="btn wa" id="wa" href="${waHref()}" target="_blank" rel="noopener" style="flex:0 1 auto">Mandar pelo WhatsApp</a></div>
       <div class="nav" style="justify-content:center"><button class="btn back" data-go="${Q.length}">Ver minhas respostas</button></div></div>`;
 
-  const MAIL = 'https://formsubmit.co/ajax/hiagorzandonadi@gmail.com';
-  // cópia por e-mail em segundo plano (não trava a pessoa se o serviço estiver fora)
-  const mailCopy = () => {
-    const data = {_subject: 'Novo questionário de orçamento - Pousada Lua & Sol', _template: 'table', _captcha: 'false'};
-    Q.forEach(q => data[q.q] = answer(q) || 'Não informado');
-    data['Observações'] = st.obs.trim() || 'Nenhuma';
-    try { fetch(MAIL, {method:'POST', keepalive:true, headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify(data)}).catch(() => {}); } catch {}
-  };
+  // Envio por e-mail (Web3Forms). A chave é pública, feita para ficar na página.
+  const MAIL = 'https://api.web3forms.com/submit', KEY = '7e24ca04-361e-4f67-8f11-8147b9504091';
   const sendMail = async () => {
     const b = document.getElementById('send'), note = document.getElementById('note');
     b.disabled = true; b.textContent = 'Enviando...';
-    const data = {_subject: 'Novo questionário de orçamento - Pousada Lua & Sol', _template: 'table', _captcha: 'false'};
+    const data = {access_key: KEY, subject: 'Novo questionário de orçamento - Pousada Lua & Sol', from_name: 'Questionário Ninho Studio'};
     Q.forEach(q => data[q.q] = answer(q) || 'Não informado');
     data['Observações'] = st.obs.trim() || 'Nenhuma';
     try {
@@ -199,7 +193,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
       st.sent = true; render();
     } catch (err) {
       b.disabled = false; b.textContent = 'Tentar de novo';
-      note.innerHTML = `Não consegui enviar agora. Mande pelo WhatsApp, que chega na hora:`;
+      note.textContent = 'Não consegui enviar agora. Mande pelo WhatsApp, que chega na hora:';
       if (!document.getElementById('waFb')) note.insertAdjacentHTML('afterend', `<div class="acts" style="margin-top:12px"><a class="btn wa" id="waFb" href="${waHref()}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a></div>`);
     }
   };
@@ -231,7 +225,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
       }
       return;
     }
-    if (e.target.id === 'send') { mailCopy(); setTimeout(() => { st.sent = true; render(); }, 600); }
+    if (e.target.id === 'send') sendMail();
     if (e.target.id === 'copy') {
       navigator.clipboard.writeText(msg()).then(
         () => { document.getElementById('note').textContent = 'Respostas copiadas. Agora é só colar na conversa do WhatsApp.'; },
