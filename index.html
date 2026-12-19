@@ -186,13 +186,14 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
     Q.forEach(q => data[q.q] = answer(q) || 'Não informado');
     data['Observações'] = st.obs.trim() || 'Nenhuma';
     try {
-      const r = await fetch(MAIL, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify(data)});
+      const r = await fetch(MAIL, {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify(data), signal: AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined});
       const j = await r.json().catch(() => ({}));
       if (!r.ok || String(j.success) !== 'true') throw new Error(j.message || r.status);
       st.sent = true; render();
     } catch (err) {
       b.disabled = false; b.textContent = 'Tentar de novo';
-      note.innerHTML = `Não consegui enviar agora. Tente de novo ou <a href="${waHref()}" target="_blank" rel="noopener">mande pelo WhatsApp</a>.`;
+      note.innerHTML = `Não consegui enviar agora. Mande pelo WhatsApp, que chega na hora:`;
+      if (!document.getElementById('waFb')) note.insertAdjacentHTML('afterend', `<div class="acts" style="margin-top:12px"><a class="btn wa" id="waFb" href="${waHref()}" target="_blank" rel="noopener">Mandar pelo WhatsApp</a></div>`);
     }
   };
 
