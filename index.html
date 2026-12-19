@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Orçamento do site</title>
-<meta name="claude:search" content="Questionário curto de orçamento para o site de uma pousada, do Ninho Studio. A pessoa responde doze perguntas, a maioria tocando em opções grandes e algumas escrevendo, uma por tela, com barra de progresso, e no fim revisa as respostas e envia pelo WhatsApp ou copia. Visual azul forte com destaque amarelo, parecido com um formulário de briefing.">
+<meta name="claude:search" content="Questionário curto de orçamento para o site de uma pousada, do Ninho Studio. A pessoa responde treze perguntas, a maioria tocando em opções grandes e algumas escrevendo, uma por tela, com barra de progresso, e no fim revisa as respostas e envia pelo WhatsApp ou copia. Visual azul forte com destaque amarelo, parecido com um formulário de briefing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -78,7 +78,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
       <div><b>Ninho Studio</b><br><span>Criação de sites</span></div>
     </div>
     <h1>Vamos montar o orçamento do seu site</h1>
-    <p>São 12 perguntas rápidas: a maioria é só tocar na resposta e depois em "Próxima". Leva uns 4 minutos.</p>
+    <p>São 13 perguntas rápidas: a maioria é só tocar na resposta e depois em "Próxima". Leva uns 4 minutos.</p>
   </div>
 </header>
 
@@ -96,15 +96,17 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
     {id:'objetivo', q:'O que você quer que o site faça?', opts:[
       ['vitrine','Mostrar a pousada e levar o hóspede pro WhatsApp','A reserva continua sendo combinada com você'],
       ['reserva','Mostrar a pousada e o hóspede reservar sozinho','Ele vê as datas livres, escolhe a suíte e reserva pelo site']]},
-    {id:'pagamento', q:'Quer receber os pagamentos pelo site?', sub:'O dinheiro cai direto na sua conta do Mercado Pago e a reserva se confirma sozinha.', opts:[
+    {id:'pagamento', q:'Quer receber os pagamentos pelo site?', sub:'O hóspede paga na hora de reservar, a reserva se confirma sozinha e a data já fecha no Booking.', opts:[
       ['nao','Não, combino o pagamento por fora'],
       ['pix','Sim, só por Pix'],
       ['pixcartao','Sim, por Pix e cartão']]},
     {id:'canais', many:true, q:'A agenda do site deve se ligar a outros sites de reserva?', sub:'Assim, quando alguém reserva em um, a data fecha nos outros. Pode marcar mais de um.', opts:[
-      ['booking','Booking'],['airbnb','Airbnb'],['outro','Outro site'],['nenhum','Não precisa']]},
+      ['booking','Booking'],['airbnb','Airbnb'],['outro','Outro site'],['nenhum','Não precisa']], more:{when:'outro', ph:'Qual site? Ex.: Decolar, Hoteis.com...'}},
     {id:'painel', q:'Quer um painel para ver as reservas e mudar datas e preços você mesma?', sub:'Funciona no celular.', opts:[
       ['sim','Sim, quero cuidar de tudo por lá'],['aviso','Não, só quero ser avisada das reservas'],['naosei','Ainda não sei']]},
-    {id:'suites', text:true, q:'Quantas suítes são e qual o valor da diária de cada uma?', sub:'Pode ser do seu jeito. Se o preço muda no fim de semana ou na alta temporada, conta também.',
+    {id:'qtd', q:'Quantas suítes a pousada tem?', opts:[
+      ['ate2','Até 2'],['3a5','De 3 a 5'],['6a10','De 6 a 10'],['mais10','Mais de 10']]},
+    {id:'suites', text:true, q:'Qual o valor da diária de cada suíte?', sub:'Pode ser do seu jeito. Se o preço muda no fim de semana ou na alta temporada, conta também.',
       ph:'Ex.: 2 Standard (casal) R$ 350; 1 Família (até 4) R$ 490; fim de semana +15%...'},
     {id:'cafe', q:'O café da manhã está incluso na diária?', opts:[
       ['sim','Sim, está incluso'],['nao','Não, é cobrado à parte'],['depende','Depende da tarifa']]},
@@ -132,9 +134,10 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
     const v = st.a[q.id];
     if (!v || (Array.isArray(v) && !v.length)) return '';
     let t = Array.isArray(v) ? v.map(x => label(q,x)).join(', ') : label(q,v);
-    if (q.more && v === q.more.when && st.more[q.id]) t += ` (${st.more[q.id]})`;
+    if (moreOn(q) && st.more[q.id]?.trim()) t += ` (${st.more[q.id].trim()})`;
     return t;
   };
+  function moreOn(q) { const v = st.a[q.id]; return !!q.more && (Array.isArray(v) ? v.includes(q.more.when) : v === q.more.when); }
   const save = () => window.claude?.hot?.snapshot?.(() => st);
 
   const intro = () => `<div class="screen">
@@ -153,7 +156,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
           <label class="fl" for="c-tel">WhatsApp com DDD<input type="text" id="c-tel" inputmode="tel" autocomplete="tel" placeholder="(28) 99999-9999" value="${esc(st.c.tel || '')}"></label></div>`
       : `<div class="opts" role="group" aria-labelledby="qt">${q.opts.map(([k,t,s]) =>
         `<button type="button" class="opt${q.many?' many':''}" data-k="${k}" aria-pressed="${on(k)}"><span class="mk"></span><span>${t}${s?`<small>${s}</small>`:''}</span></button>`).join('')}</div>`}
-      ${q.more ? `<div class="more" ${v === q.more.when ? '' : 'hidden'}><input type="text" id="more-${q.id}" placeholder="${q.more.ph}" value="${esc(st.more[q.id] || '')}"></div>` : ''}
+      ${q.more ? `<div class="more" ${moreOn(q) ? '' : 'hidden'}><input type="text" id="more-${q.id}" placeholder="${q.more.ph}" value="${esc(st.more[q.id] || '')}"></div>` : ''}
       <div class="nav"><button class="btn back" data-go="${i-1}">Voltar</button><button class="btn go" data-go="${i+1}" ${answer(q) || q.optional ? '' : 'disabled'}>${i === Q.length-1 ? 'Ver resumo' : q.optional && !answer(q) ? 'Pular' : 'Próxima'}</button></div></div>`;
   };
 
@@ -198,6 +201,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 28px}
         v = v.includes(k) ? v.filter(x => x !== k) : k === 'nenhum' ? ['nenhum'] : [...v.filter(x => x !== 'nenhum'), k];
         st.a[q.id] = v;
         render();
+        if (k === q.more?.when && v.includes(k)) document.getElementById('more-' + q.id)?.focus();
       } else {
         st.a[q.id] = k;
         render();
